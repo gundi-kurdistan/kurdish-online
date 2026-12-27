@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>گوندی چۆڵ — لۆبی</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05070f;color:#f3e7d0;font-family:"Noto Naskh Arabic",Tahoma,sans-serif}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+button,input,select{font:inherit;font-size:16px;border-radius:12px;padding:9px 14px;border:1px solid #ffffff22;color:#f3e7d0;background:#1c2133}
+button{cursor:pointer}
+button.main{background:linear-gradient(135deg,#ff8a1f,#c2410c);border:0;color:#fff;font-weight:700}
+button.on{background:#14532d;border-color:#4ade8066}
+button:disabled{opacity:.45}
+input{background:#080a12;color:#fff;width:100%;min-width:0}
+.card{background:#0d101ccc;border:1px solid #ffb65c33;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;overflow:auto;background:#04060f66}
+.center .card{width:min(420px,92vw)}
+h1{font-size:34px;color:#ffb65c;text-shadow:0 0 28px #ff6a00;line-height:1.3}
+.sub{text-align:center;opacity:.75;font-size:13px}
+#top{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:210px}
+#code{font-size:26px;letter-spacing:6px;text-align:center;direction:ltr;color:#ffd08a;font-weight:700}
+#count{font-size:12px;text-align:center;opacity:.75}
+#chatBox{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));bottom:64px;width:230px}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.m{background:#080a12;border-radius:10px;padding:5px 8px;overflow-wrap:anywhere}
+.m b{color:#ffb65c;margin-left:6px}
+#bar{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:env(safe-area-inset-left);right:env(safe-area-inset-right);display:flex;justify-content:center;gap:8px;padding:0 8px}
+#bar button{padding:10px 14px;background-color:#1c2133ee;white-space:nowrap}
+#bar button.on{background:#14532d}
+#bar #go{background:linear-gradient(135deg,#ff8a1f,#c2410c);padding-inline:28px}
+#set{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:4}
+#set .card{width:min(440px,94vw);max-height:94vh;overflow:auto}
+.line{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;font-size:14px}
+#colors{display:flex;gap:8px;direction:ltr}
+#colors button{width:32px;height:32px;padding:0;border-radius:50%}
+#colors button.on{border:3px solid #fff}
+#kicks{display:flex;flex-wrap:wrap;gap:6px}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);max-width:80vw;background:#7f1d1d;border-radius:14px;padding:10px 16px;text-align:center;font-size:14px;z-index:8}
+#rotate{display:none;position:fixed;inset:0;background:#05070f;z-index:7;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-size:20px;text-align:center;padding:30px}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<section id="vLogin" class="center">
+<h1>گوندی چۆڵ</h1>
+<div class="card">
+<button class="main" id="login" disabled>چوونەژوورەوە بە گووگڵ</button>
+<p class="sub">لە Chrome یان Safari بیکەرەوە، نەک لەناو تێلێگرام یان سناپچات.</p>
+</div></section>
+
+<section id="vHome" class="center hide">
+<h1>گوندی چۆڵ</h1>
+<div class="card">
+<input id="nick" maxlength="16" placeholder="ناوی تۆ" aria-label="ناوی تۆ">
+<button class="main" id="create">ژوورێکی نوێ دروست بکە</button>
+<div class="row"><input id="joinCode" maxlength="5" placeholder="کۆدی ژوور" dir="ltr" autocapitalize="characters" autocomplete="off"><button id="join">بچۆ ژوورەوە</button></div>
+<div class="row"><button class="openSet">⚙️ سێتینگ</button><button id="logout">دەرچوون لە ئەکاونت</button></div>
+</div></section>
+
+<section id="vRoom" class="hide">
+<div id="top" class="card"><div id="code"></div><div id="count"></div><button id="copy">🔗 بانگهێشت</button></div>
+<div id="chatBox" class="card"><div id="log"></div>
+<form class="row" id="chat"><input id="text" maxlength="300" placeholder="نامە…" autocomplete="off"><button style="flex:0 0 auto">ناردن</button></form></div>
+<div id="bar">
+<button id="leave">🚪</button><button class="openSet">⚙️</button><button id="chatBtn">💬</button>
+<button id="mic">🔇 مایک</button><button id="ready">ئامادەم</button><button class="main" id="go" disabled>دەستپێکردن</button>
+</div></section>
+
+<div id="set" class="hide"><div class="card">
+<div class="row"><b>⚙️ سێتینگ</b><button id="close" style="flex:0 0 auto">داخستن ✕</button></div>
+<label class="line">دەنگی هاوڕێکان<input id="vol" type="range" min="0" max="100" value="100" dir="ltr"></label>
+<label class="line">دەنگی مۆسیقا<input id="music" type="range" min="0" max="100" value="40" dir="ltr"></label>
+<label class="line">گرافیک<select id="quality"><option value="high">بەرز</option><option value="low">نزم (خێراتر)</option></select></label>
+<div class="line">ڕەنگی جل<div id="colors"></div></div>
+<div id="kickRow" class="line hide">دەرکردن<div id="kicks"></div></div>
+</div></div>
+<div id="toast" class="hide"></div>
+<div id="rotate"><div style="font-size:60px">📱↻</div>مۆبایلەکەت بە پانی بگرە</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* دیمەنی ٣ ڕەهەندی: ئاگر، گوند و کارەکتەرە بلۆکییەکان */
+window.scene3d=(()=>{
+const T=window.THREE,none={set(){},talk(){},quality(){}};if(!T)return none;
+let R;try{R=new T.WebGLRenderer({canvas:document.getElementById('bg'),antialias:true})}catch(e){return none}
+const S=new T.Scene();S.background=new T.Color(0x080c1c);S.fog=new T.Fog(0x080c1c,12,42);
+const C=new T.PerspectiveCamera(45,1,.1,200);
+let pr=Math.min(devicePixelRatio,1.75);
+const fit=()=>{R.setPixelRatio(pr);R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};addEventListener('resize',fit);fit();
+S.add(new T.HemisphereLight(0x6d83c4,0x201408,.55));
+const moon=new T.DirectionalLight(0x9db2ee,.35);moon.position.set(-6,8,4);S.add(moon);
+const fire=new T.PointLight(0xff8a30,1.8,16,1.5);fire.position.set(0,1.1,0);S.add(fire);
+const M=c=>new T.MeshPhongMaterial({color:c,shininess:4,flatShading:true});
+const add=(g,m,x,y,z,p)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);(p||S).add(o);return o};
+const box=(w,h,d,m,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),m,x,y,z,p);
+add(new T.CircleGeometry(60,40),M(0x3d3326),0,0,0).rotation.x=-Math.PI/2;
+const stone=M(0x55504a),wood=M(0x4a2e18),dark=new T.MeshBasicMaterial({color:0x000000}),win=new T.MeshBasicMaterial({color:0xffb04a});
+[[-9,-9,0],[-3,-13,1],[5,-11,0],[11,-7,0],[-13,-2,0],[14,0,1]].forEach(([x,z,l])=>{const g=new T.Group();g.position.set(x,0,z);g.lookAt(0,0,0);S.add(g);
+ box(4,2.6,3,stone,0,1.3,0,g);box(4.5,.3,3.5,wood,0,2.75,0,g);box(.9,1.6,.1,dark,0,.8,1.52,g);box(.6,.6,.1,l?win:dark,1.2,1.5,1.52,g)});
+for(let i=0;i<14;i++){const a=i/14*6.283,h=9+(i*7%5)*2.2;add(new T.ConeGeometry(8,h,5),M(0x161d33),Math.cos(a)*34,h/2-1,Math.sin(a)*34)}
+const pts=[];for(let i=0;i<500;i++){const a=Math.random()*6.283,e=.08+Math.random()*1.2;pts.push(Math.cos(a)*Math.cos(e)*90,Math.sin(e)*90,Math.sin(a)*Math.cos(e)*90)}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(pts,3));S.add(new T.Points(sg,new T.PointsMaterial({color:0xdbe4ff,size:1.5,sizeAttenuation:false,fog:false})));
+add(new T.SphereGeometry(2.4,20,20),new T.MeshBasicMaterial({color:0xe9edff,fog:false}),-22,13,-60);
+for(let i=0;i<8;i++){const a=i/8*6.283;box(.28,.2,.28,stone,Math.cos(a)*.75,.1,Math.sin(a)*.75)}
+for(let i=0;i<3;i++){const l=box(1.1,.16,.16,wood,0,.15+i*.06,0);l.rotation.y=i*1.05}
+const flames=[0xff5a00,0xff9a20,0xffe070].map((c,i)=>add(new T.ConeGeometry(.42-i*.12,1.1-i*.25,5),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85}),0,.65-i*.08,i*.05));
+const sparks=Array.from({length:24},()=>{const o=box(.04,.04,.04,win,0,-1,0);o.userData.t=Math.random();return o});
+function label(text){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 30px Tahoma';g.textAlign='center';g.direction='rtl';g.fillStyle='#000a';g.fillRect(8,10,240,44);g.fillStyle='#fff';g.fillText(text,128,43,230);
+ const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));s.scale.set(1.5,.375,1);return s}
+function avatar(p){const g=new T.Group(),skin=M(0xf0c08a),shirt=M(p.color),pants=M(0x273048);
+ const body=new T.Group();g.add(body);box(.62,.7,.34,shirt,0,1.02,0,body);
+ const head=new T.Group();head.position.y=1.62;body.add(head);box(.46,.46,.44,skin,0,0,0,head);box(.5,.14,.48,M(0x24160c),0,.27,0,head);
+ for(const x of[-.11,.11])box(.07,.09,.02,dark,x,.02,.23,head);box(.18,.04,.02,dark,0,-.12,.23,head);
+ const arms=[-.45,.45].map(x=>{const a=new T.Group();a.position.set(x,1.32,0);body.add(a);box(.24,.66,.28,shirt,0,-.26,0,a);box(.22,.16,.26,skin,0,-.65,0,a);return a});
+ for(const x of[-.17,.17])box(.28,.68,.3,pants,x,.34,0,body);
+ const tag=label(p.name);tag.position.y=2.3;g.add(tag);
+ const ring=add(new T.RingGeometry(.55,.72,24),new T.MeshBasicMaterial({color:0x4ade80,side:2}),0,.03,0,g);ring.rotation.x=-Math.PI/2;ring.visible=false;
+ S.add(g);return{g,body,head,arms,ring,key:p.key,born:performance.now()}}
+const chars=new Map();
+const SLOTS=[[-1.7,.2],[1.7,.2],[-2.7,-1.1],[2.7,-1.1],[-1,-1.9],[1,-1.9]];
+function set(list){const ids=new Set(list.map(p=>p.id));
+ for(const[id,c]of chars)if(!ids.has(id)){S.remove(c.g);chars.delete(id)}
+ list.slice(0,6).forEach((p,i)=>{p.key=p.name+p.color;let c=chars.get(p.id);if(c&&c.key!==p.key){S.remove(c.g);c=null}if(!c){c=avatar(p);chars.set(p.id,c)}
+  const[x,z]=SLOTS[i];c.g.position.x=x;c.g.position.z=z;c.g.rotation.y=Math.atan2(-x*.6,3.2-z*.4)})}
+(function loop(t){const s=t/1000;
+ C.position.set(Math.sin(s*.12)*.5,2.7,7.4);C.lookAt(0,1,-.6);
+ fire.intensity=1.7+Math.sin(s*13)*.12+Math.random()*.18;
+ flames.forEach((f,i)=>{f.scale.y=1+Math.sin(s*9+i*2)*.18;f.rotation.y=s*(i+1)});
+ for(const o of sparks){o.userData.t=(o.userData.t+.006)%1;const k=o.userData.t;o.position.set(Math.sin(k*19)*.35*k,.6+k*2.6,Math.cos(k*23)*.35*k)}
+ let n=0;for(const c of chars.values()){n++;const age=Math.min(1,(performance.now()-c.born)/600);
+  c.g.position.y=(1-age)*2;c.body.position.y=Math.sin(s*2+n)*.02;c.head.rotation.y=Math.sin(s*.6+n*2)*.3;
+  c.arms[0].rotation.x=Math.sin(s*1.5+n)*.08;c.arms[1].rotation.x=c.ring.visible?-1.1+Math.sin(s*9)*.3:-Math.sin(s*1.5+n)*.08}
+ R.render(S,C);requestAnimationFrame(loop)})(0);
+return{set,talk(id,v){const c=chars.get(id);if(c)c.ring.visible=v},quality(q){pr=q==='low'?.8:Math.min(devicePixelRatio,1.75);fit()}};
+})();
+</script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onDisconnect,serverTimestamp,query,limitToLast} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyAyE12XoJqOVKK2bfOwjwtgmFEi5O1fZPI",
+  authDomain:"frendsroom-b79d7.firebaseapp.com",
+  projectId:"frendsroom-b79d7",
+  /* لینکی Realtime Database: ئەگەر هی تۆ جیاوازە، لێرە بیگۆڕە */
+  databaseURL:"https://frendsroom-b79d7-default-rtdb.firebaseio.com",
+  storageBucket:"frendsroom-b79d7.firebasestorage.app",
+  messagingSenderId:"885097950184",
+  appId:"1:885097950184:web:9eb6fac53f52f6a806925d"
+});
+const auth=getAuth(app),db=getDatabase(app);
+const MAX=6,ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.relay.metered.ca:80'},{urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'3126b66803f0837cf1f968d2',credential:'buuyyhb2JCfJVJ1M'}]};
+const $=id=>document.getElementById(id);
+let user,room,session,hostId,isHost,ready=false,players=[],stops=[],mic,actx;
+const peers=new Map();
+const COLORS=['#d9480f','#1c7ed6','#2f9e44','#7048e8','#e03131','#f2b705'];
+const load=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let color=load('color',COLORS[0]),music;
+for(const id of['vol','music','quality'])$(id).value=load(id,$(id).value);
+scene3d.quality($('quality').value);
+for(const c of COLORS){const b=document.createElement('button');b.style.background=c;b.classList.toggle('on',c===color);b.setAttribute('aria-label',c);
+  b.onclick=()=>{color=c;save('color',c);for(const x of $('colors').children)x.classList.toggle('on',x===b);if(room)update(mine(),{color}).catch(fail)};$('colors').append(b)}
+for(const b of document.querySelectorAll('.openSet'))b.onclick=()=>$('set').classList.remove('hide');
+$('close').onclick=()=>$('set').classList.add('hide');
+$('chatBtn').onclick=()=>$('chatBox').classList.toggle('hide');
+$('quality').onchange=e=>{save('quality',e.target.value);scene3d.quality(e.target.value)};
+/* مۆسیقای ئارام و ترسناک */
+function startMusic(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();if(music)return;
+  music=actx.createGain();music.connect(actx.destination);setMusic();
+  for(const f of[55,82.4,110.6]){const o=actx.createOscillator(),g=actx.createGain(),l=actx.createOscillator(),lg=actx.createGain();o.frequency.value=f;g.gain.value=.25;l.frequency.value=.05+f/1500;lg.gain.value=.2;l.connect(lg).connect(g.gain);o.connect(g).connect(music);o.start();l.start()}}catch(e){}}
+function setMusic(){if(music)music.gain.value=$('music').value/100*.2}
+$('music').oninput=e=>{save('music',e.target.value);setMusic()};
+
+let toastT;
+function toast(t){$('toast').textContent=t;$('toast').classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.add('hide'),6000)}
+const fail=e=>{console.error(e);toast(/permission/i.test(e.code||e.message)?'ڕێگە نەدرا: Rules ـی Realtime Database بپشکنە.':'هەڵە: '+(e.code||e.message))};
+function show(v){for(const id of['vLogin','vHome','vRoom'])$(id).classList.toggle('hide',id!==v);$('set').classList.add('hide');if(v!=='vRoom'){scene3d.set([]);$('kickRow').classList.add('hide')}}
+
+onAuthStateChanged(auth,u=>{user=u;$('login').disabled=false;
+  if(!u){show('vLogin');return}
+  let n;try{n=localStorage.getItem('nick')}catch(e){}
+  $('nick').value=n||(u.displayName||'یاریزان').split(' ')[0].slice(0,16);
+  $('joinCode').value=location.hash.slice(1).toUpperCase().slice(0,5);show('vHome')});
+$('login').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(fail);
+$('logout').onclick=()=>signOut(auth);
+const nick=()=>{const n=$('nick').value.trim().slice(0,16)||'یاریزان';try{localStorage.setItem('nick',n)}catch(e){}return n};
+const at=p=>ref(db,'gund/'+room+'/'+p),mine=()=>at('players/'+user.uid);
+
+$('create').onclick=async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code=Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>A[b%A.length]).join('');
+  $('create').disabled=true;
+  try{await set(ref(db,'gund/'+code+'/host'),user.uid);await enter(code)}catch(e){fail(e)}
+  $('create').disabled=false};
+$('join').onclick=async()=>{const code=$('joinCode').value.trim().toUpperCase();
+  if(code.length!==5)return toast('کۆدی ژوور ٥ پیتە.');
+  $('join').disabled=true;try{await enter(code)}catch(e){fail(e)}$('join').disabled=false};
+
+const within=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('پەیوەندی بە داتابەیسەوە نەکرا. لینکی databaseURL بپشکنە.')),12000))]);
+async function enter(code){
+  const path=p=>ref(db,'gund/'+code+'/'+p);
+  const host=await within(get(path('host')));
+  if(!host.exists())return toast('ژوورێک بەم کۆدە نییە.');
+  const list=(await get(path('players'))).val()||{};
+  if(Object.keys(list).filter(k=>k!==user.uid).length>=MAX)return toast('ژوورەکە پڕە.');
+  room=code;isHost=host.val()===user.uid;ready=false;session=Math.random().toString(36).slice(2,10);
+  const hp=list[host.val()];
+  if(hp?.kicked?.[user.uid]){room=null;return toast('خانەخوێ تۆی لەم ژوورە دەرکردووە.')}
+  hostId=host.val();
+  const me={name:nick(),color,ready:false,mic:!!mic,session};
+  await remove(path('signals/'+user.uid));
+  await onDisconnect(mine()).remove();
+  await set(mine(),me);
+  location.hash=code;$('code').textContent=code;$('log').textContent='';show('vRoom');
+  $('ready').classList.remove('on');$('go').classList.toggle('hide',!isHost);$('chatBox').classList.remove('hide');players=[];
+  let dropped=false;
+  stops=[
+    /* دوای پچڕانی ئینتەرنێت خۆت دەگەڕێنیتەوە ناو ژوور */
+    onValue(ref(db,'.info/connected'),s=>{if(!s.val()){dropped=true;return}
+      if(dropped&&room){dropped=false;onDisconnect(mine()).remove();set(mine(),{...me,name:nick(),color,ready,mic:!!mic&&mic.getAudioTracks()[0].enabled}).catch(fail)}}),
+    onValue(path('players'),s=>{players=Object.entries(s.val()||{}).filter(([,v])=>v.session).map(([id,v])=>({id,...v}));sync()},fail),
+    onValue(query(path('chat'),limitToLast(50)),s=>{const log=$('log');log.textContent='';
+      s.forEach(d=>{const m=d.val(),el=document.createElement('div'),b=document.createElement('b');el.className='m';b.textContent=m.name;el.append(b,document.createTextNode(m.text));log.append(el)});
+      log.scrollTop=log.scrollHeight},fail),
+    onChildAdded(path('signals/'+user.uid),s=>{const m=s.val();remove(s.ref).catch(()=>{});if(m.ts===session)signal(m)},fail),
+    onValue(path('started'),s=>{if(s.val())toast('خانەخوێ یاری دەستپێکرد. خودی یارییەکە لە هەنگاوی داهاتوودا زیاد دەکرێت.')},fail)
+  ];
+}
+
+function sync(){
+  const live=players;
+  for(const[id,p]of peers){const q=live.find(x=>x.id===id);if(!q||q.session!==p.session)drop(id)}
+  for(const q of live)if(q.id!==user.uid&&user.uid<q.id&&!peers.has(q.id))call(q.id,q.session);
+  if(!isHost&&live.find(p=>p.id===hostId)?.kicked?.[user.uid]){leave();return toast('خانەخوێ تۆی دەرکرد.')}
+  const banned=live.find(p=>p.id===hostId)?.kicked||{};
+  const shown=live.filter(p=>!banned[p.id]).sort((a,b)=>(b.id===user.uid)-(a.id===user.uid));
+  scene3d.set(shown.map(p=>({id:p.id,color:p.color||COLORS[0],name:(p.id===hostId?'👑 ':'')+p.name+(p.mic?' 🎤':'')+(p.ready?' ✅':'')})));
+  $('count').textContent=shown.length+' / '+MAX+' یاریزان';
+  $('kickRow').classList.toggle('hide',!isHost||shown.length<2);
+  $('kicks').textContent='';
+  for(const q of shown)if(q.id!==user.uid){const b=document.createElement('button');b.textContent='✕ '+q.name;b.onclick=()=>update(at('players/'+user.uid+'/kicked'),{[q.id]:true}).catch(fail);$('kicks').append(b)}
+  $('go').disabled=!shown.every(q=>q.ready);
+}
+
+/* ڤۆیس: WebRTC، سیگناڵەکان بە Firestore */
+function peer(id,sess){
+  let p=peers.get(id);
+  if(p&&p.session===sess)return p;
+  if(p)drop(id);
+  const pc=new RTCPeerConnection(ICE);
+  p={pc,session:sess,queue:[],chain:Promise.resolve(),audio:new Audio()};peers.set(id,p);
+  p.audio.autoplay=true;p.audio.volume=$('vol').value/100;
+  pc.onicecandidate=e=>e.candidate&&send(id,sess,'ice',JSON.stringify(e.candidate));
+  pc.ontrack=e=>{const st=new MediaStream([e.track]);p.audio.srcObject=st;p.audio.play().catch(()=>toast('بۆ بیستنی دەنگ، دەست لە شاشە بدە.'));p.meter=meter(st)};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')toast('ڤۆیس لەگەڵ یەکێک پەیوەست نەبوو. ئینتەرنێتێکی تر تاقی بکەرەوە.')};
+  return p;
+}
+function send(to,ts,type,data){if(room)push(at('signals/'+to),{from:user.uid,fs:session,ts,type,data}).catch(fail)}
+function call(id,sess){
+  const p=peer(id,sess);
+  p.chain=p.chain.then(async()=>{const t=p.pc.addTransceiver('audio',{direction:'sendrecv'});
+    if(mic)await t.sender.replaceTrack(mic.getAudioTracks()[0]);
+    await p.pc.setLocalDescription(await p.pc.createOffer());send(id,sess,'offer',p.pc.localDescription.sdp)}).catch(fail);
+}
+function signal(m){
+  const p=peer(m.from,m.fs),pc=p.pc;
+  p.chain=p.chain.then(async()=>{
+    if(m.type==='ice'){const c=JSON.parse(m.data);if(pc.remoteDescription)await pc.addIceCandidate(c);else p.queue.push(c);return}
+    await pc.setRemoteDescription({type:m.type,sdp:m.data});
+    if(m.type==='offer'){const t=pc.getTransceivers()[0];t.direction='sendrecv';
+      if(mic)await t.sender.replaceTrack(mic.getAudioTracks()[0]);
+      await pc.setLocalDescription(await pc.createAnswer());send(m.from,m.fs,'answer',pc.localDescription.sdp)}
+    for(const c of p.queue.splice(0))await pc.addIceCandidate(c);
+  }).catch(e=>console.error(e));
+}
+function drop(id){const p=peers.get(id);if(!p)return;p.pc.close();p.audio.srcObject=null;peers.delete(id)}
+
+function meter(stream){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();
+  const a=actx.createAnalyser();a.fftSize=256;actx.createMediaStreamSource(stream).connect(a);const d=new Uint8Array(a.fftSize);
+  return()=>{a.getByteTimeDomainData(d);return d.some(v=>Math.abs(v-128)>10)}}catch(e){return null}}
+let myMeter;
+setInterval(()=>{for(const q of players){const m=q.id===user?.uid?(mic?.getAudioTracks()[0].enabled?myMeter:null):peers.get(q.id)?.meter;scene3d.talk(q.id,!!m&&m())}},150);
+
+function micUI(){const on=!!mic&&mic.getAudioTracks()[0].enabled;$('mic').textContent=on?'🎤 مایک':'🔇 مایک';$('mic').classList.toggle('on',on);
+  if(room)update(mine(),{mic:on}).catch(fail)}
+$('mic').onclick=async()=>{
+  try{
+    if(mic){const t=mic.getAudioTracks()[0];t.enabled=!t.enabled}
+    else{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});myMeter=meter(mic);
+      for(const p of peers.values()){const t=p.pc.getTransceivers()[0];if(t)await t.sender.replaceTrack(mic.getAudioTracks()[0])}}
+    micUI();
+  }catch(e){toast('ڕێگە بە مایک نەدرا. لە ڕێکخستنی وێبگەڕەکە چالاکی بکە.')}
+};
+$('vol').oninput=e=>{save('vol',e.target.value);for(const p of peers.values())p.audio.volume=e.target.value/100};
+addEventListener('pointerdown',()=>{startMusic();for(const p of peers.values())if(p.audio.srcObject)p.audio.play().catch(()=>{})});
+$('ready').onclick=()=>{ready=!ready;$('ready').classList.toggle('on',ready);update(mine(),{ready}).catch(fail)};
+$('go').onclick=()=>set(at('started'),true).catch(fail);
+$('chat').onsubmit=e=>{e.preventDefault();const text=$('text').value.trim();if(!text)return;$('text').value='';
+  push(at('chat'),{uid:user.uid,name:nick(),text,at:serverTimestamp()}).catch(fail)};
+$('copy').onclick=()=>{const u=location.href;navigator.clipboard.writeText(u).then(()=>toast('لینک کۆپی کرا.'),()=>toast(u))};
+
+async function leave(){
+  if(!room)return;
+  stops.forEach(f=>f());stops=[];
+  for(const id of[...peers.keys()])drop(id);
+  const me=mine();room=null;
+  mic?.getTracks().forEach(t=>t.stop());mic=null;myMeter=null;micUI();
+  history.replaceState(null,'',location.pathname);show('vHome');
+  await onDisconnect(me).cancel().catch(()=>{});
+  await remove(me).catch(()=>{});
+}
+$('leave').onclick=leave;
+addEventListener('pagehide',()=>{if(room)remove(mine()).catch(()=>{})});
+addEventListener('pageshow',e=>{if(e.persisted&&room)location.reload()});
+</script>
+</body>
+</html>
